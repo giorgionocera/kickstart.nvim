@@ -178,7 +178,7 @@ return {
                 includeInlayEnumMemberValueHints = true,
               },
               preferences = {
-                importModuleSpecifierPreference = 'relative',
+                importModuleSpecifierPreference = 'non-relative',
               },
             },
             javascript = {
@@ -230,7 +230,7 @@ return {
               parameterNames = { enabled = 'all', suppressWhenArgumentMatchesName = true },
             },
             preferences = {
-              importModuleSpecifier = 'relative',
+              importModuleSpecifier = 'non-relative',
             },
           },
         },
