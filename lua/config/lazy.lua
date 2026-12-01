@@ -19,6 +19,9 @@ require('lazy').setup({
   -- Carica ogni file della cartella `lua/plugins/`
   { import = 'plugins' },
 }, {
+  -- Nessun plugin usa luarocks: disattivato, così `:checkhealth lazy`
+  -- non segnala la sua assenza come errore.
+  rocks = { enabled = false },
   ui = {
     -- Senza Nerd Font, icone fatte di caratteri normali
     icons = vim.g.have_nerd_font and {} or {
