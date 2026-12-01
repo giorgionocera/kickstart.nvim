@@ -105,6 +105,34 @@ return {
         virtual_text = { source = 'if_many', spacing = 2 },
       }
 
+      -- TypeScript ha due language server, a seconda della versione
+      -- installata nel progetto:
+      --   TypeScript 7 o successivo -> `tsc` (il server è dentro il compilatore)
+      --   versioni precedenti       -> `ts_ls` (si appoggia al vecchio tsserver)
+      -- Questa funzione legge la versione in `node_modules/typescript` e
+      -- dice se il progetto usa la 7 o successiva. Senza questa regola
+      -- partirebbero entrambi e ogni errore comparirebbe due volte.
+      local function uses_typescript_7(bufnr)
+        local package_json = vim.fs.find('node_modules/typescript/package.json', {
+          path = vim.fs.dirname(vim.api.nvim_buf_get_name(bufnr)),
+          upward = true,
+        })[1]
+        if not package_json then
+          return false
+        end
+        local ok, package = pcall(vim.json.decode, table.concat(vim.fn.readfile(package_json), '\n'))
+        local version = ok and vim.version.parse(package.version or '')
+        return version ~= nil and version ~= false and version.major >= 7
+      end
+
+      -- Le regole di base di nvim-lspconfig per trovare la cartella del
+      -- progetto: le riusiamo, aggiungendo solo il controllo della versione.
+      local ts_ls_root_dir = vim.lsp.config.ts_ls.root_dir
+      -- Per `tsc` teniamo l'intera ricetta: la ricerca della cartella e il
+      -- comando di avvio condividono il percorso del `tsc` trovato, quindi
+      -- devono provenire dalla stessa copia.
+      local tsc_base = vim.lsp.config.tsc
+
       -- Language server da usare, con le impostazioni di ciascuno.
       -- Ogni voce parte dalla ricetta di base di nvim-lspconfig (comando,
       -- tipi di file) e aggiunge solo quello che scriviamo qui.
@@ -132,7 +160,12 @@ return {
             },
           },
         },
-        ts_ls = { -- TypeScript e JavaScript
+        ts_ls = { -- TypeScript e JavaScript, progetti fino a TypeScript 6
+          root_dir = function(bufnr, on_dir)
+            if not uses_typescript_7(bufnr) then
+              ts_ls_root_dir(bufnr, on_dir)
+            end
+          end,
           settings = {
             typescript = {
               inlayHints = {
@@ -179,6 +212,30 @@ return {
       for name, config in pairs(servers) do
         vim.lsp.config(name, config)
       end
+
+      -- TypeScript e JavaScript, progetti con TypeScript 7 o successivo.
+      -- Sta fuori dalla tabella `servers` perché non lo installa Mason:
+      -- è il comando `tsc` che il progetto ha già in `node_modules`.
+      -- Stesse preferenze di `ts_ls`, scritte con i nomi del server nuovo.
+      vim.lsp.config('tsc', {
+        root_dir = function(bufnr, on_dir)
+          if uses_typescript_7(bufnr) then
+            tsc_base.root_dir(bufnr, on_dir)
+          end
+        end,
+        cmd = tsc_base.cmd,
+        settings = {
+          ['js/ts'] = {
+            inlayHints = {
+              parameterNames = { enabled = 'all', suppressWhenArgumentMatchesName = true },
+            },
+            preferences = {
+              importModuleSpecifier = 'relative',
+            },
+          },
+        },
+      })
+      vim.lsp.enable 'tsc'
 
       -- Mason installa server e tool elencati sopra, se mancano.
       local server_names = vim.tbl_keys(servers)

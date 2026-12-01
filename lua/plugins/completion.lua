@@ -13,18 +13,6 @@ return {
     event = 'VimEnter',
     version = '1.*',
     dependencies = {
-      { -- Motore degli snippet
-        'L3MON4D3/LuaSnip',
-        version = '2.*',
-        -- Compila il supporto alle espressioni regolari negli snippet
-        build = (function()
-          if vim.fn.has 'win32' == 1 or vim.fn.executable 'make' == 0 then
-            return
-          end
-          return 'make install_jsregexp'
-        end)(),
-        opts = {},
-      },
       'folke/lazydev.nvim',
     },
     --- @module 'blink.cmp'
@@ -48,8 +36,6 @@ return {
           lazydev = { module = 'lazydev.integrations.blink', score_offset = 100 },
         },
       },
-
-      snippets = { preset = 'luasnip' },
 
       -- Ricerca dei suggerimenti scritta in Lua (non serve compilare nulla)
       fuzzy = { implementation = 'lua' },
