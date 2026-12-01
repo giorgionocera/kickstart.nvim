@@ -166,6 +166,13 @@ return {
               ts_ls_root_dir(bufnr, on_dir)
             end
           end,
+          -- Import automatici con l'alias del progetto (es. `@/`) quando
+          -- esiste. Per `ts_ls` le preferenze vanno qui, non in `settings`.
+          init_options = {
+            preferences = {
+              importModuleSpecifierPreference = 'non-relative',
+            },
+          },
           settings = {
             typescript = {
               inlayHints = {
@@ -176,9 +183,6 @@ return {
                 includeInlayPropertyDeclarationTypeHints = true,
                 includeInlayFunctionLikeReturnTypeHints = true,
                 includeInlayEnumMemberValueHints = true,
-              },
-              preferences = {
-                importModuleSpecifierPreference = 'non-relative',
               },
             },
             javascript = {
